@@ -1,0 +1,454 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Dashboard - ResumeAI</title>
+
+    <link rel="stylesheet"
+    href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        body {
+            background: #f4f7fc;
+            font-family: Arial, sans-serif;
+        }
+
+        .result-section {
+            max-width: 900px;
+            margin: 30px auto;
+            padding: 30px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+
+        .result-section h2 {
+            color: #1e293b;
+            margin-bottom: 18px;
+        }
+
+        .result-section textarea {
+            width: 100%;
+            padding: 15px;
+            box-sizing: border-box;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 14px;
+            resize: vertical;
+        }
+
+        .start-btn {
+            margin-top: 15px;
+            padding: 12px 25px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .start-btn:hover {
+            background: #1d4ed8;
+        }
+
+        .download-btn {
+            background: #16a34a;
+        }
+
+        .download-btn:hover {
+            background: #15803d;
+        }
+
+        .score {
+            font-size: 55px;
+            font-weight: bold;
+            color: #16a34a;
+            margin: 20px 0;
+        }
+
+        .keyword {
+            display: inline-block;
+            padding: 8px 14px;
+            margin: 5px;
+            border-radius: 20px;
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .missing {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .suggestion {
+            padding: 15px;
+            margin: 12px 0;
+            background: #eff6ff;
+            border-left: 4px solid #2563eb;
+            border-radius: 8px;
+        }
+
+        .success {
+            color: green;
+            text-align: center;
+        }
+
+        .error {
+            color: red;
+            text-align: center;
+        }
+
+        .score-bar {
+            width: 100%;
+            height: 14px;
+            background: #e2e8f0;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .score-fill {
+            height: 100%;
+            background: #16a34a;
+            border-radius: 20px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+
+        .preview-box {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            padding: 18px;
+            border-radius: 10px;
+        }
+
+        .preview-box textarea {
+            background: white;
+            line-height: 1.6;
+        }
+
+        @media(max-width: 600px) {
+            .result-section {
+                margin: 15px;
+                padding: 20px;
+            }
+        }
+    </style>
+
+</head>
+
+<body>
+
+    <!-- Navbar -->
+
+    <nav class="navbar">
+
+        <div class="logo">
+            Resume<span>AI</span>
+        </div>
+
+        <div class="nav-links">
+            <a href="/">Home</a>
+
+            <a href="{{ url_for('logout') }}" class="nav-btn">
+                Logout
+            </a>
+        </div>
+
+    </nav>
+
+
+    <!-- Welcome Section -->
+
+    <section class="hero">
+
+        <div class="hero-content">
+
+            <h1>Welcome, <span>{{ name }}!</span></h1>
+
+            <p>
+                Your career journey starts here.
+                Upload your resume and analyze your ATS score.
+            </p>
+
+            <form action="{{ url_for('upload_resume') }}"
+                  method="POST"
+                  enctype="multipart/form-data">
+
+                <input type="file"
+                       name="resume"
+                       accept=".pdf,.docx"
+                       required>
+
+                <button type="submit" class="start-btn">
+                    Upload Resume
+                </button>
+
+            </form>
+
+        </div>
+
+    </section>
+
+
+    <!-- Flash Messages -->
+
+    <section class="result-section">
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+
+            {% for category, message in messages %}
+
+                <p class="{{ category }}">
+                    {{ message }}
+                </p>
+
+            {% endfor %}
+
+        {% endwith %}
+
+    </section>
+
+
+    {% if resume_text %}
+
+    <!-- Extracted Resume Text -->
+
+    <section class="result-section">
+
+        <h2>Extracted Resume Text</h2>
+
+        <p>
+            Your resume text has been extracted successfully.
+        </p>
+
+        <textarea rows="12" readonly>{{ resume_text }}</textarea>
+
+    </section>
+
+
+    <!-- Job Description -->
+
+    <section class="result-section">
+
+        <h2>Job Description</h2>
+
+        <p>
+            Paste the job description for the position
+            you want to apply for.
+        </p>
+
+        <form action="{{ url_for('analyze_resume') }}"
+              method="POST">
+
+            <textarea
+                name="job_description"
+                rows="10"
+                placeholder="Paste Job Description Here..."
+                required></textarea>
+
+            <button type="submit" class="start-btn">
+                Analyze Resume
+            </button>
+
+        </form>
+
+    </section>
+
+
+    <!-- ATS Analysis Result -->
+
+    {% if ats_score is defined and ats_score is not none %}
+
+    <section class="result-section">
+
+        <h2>ATS Analysis Result</h2>
+
+        <div class="score">
+            {{ ats_score }}/100
+        </div>
+
+        <p>Your resume keyword matching score.</p>
+
+        <div class="score-bar">
+            <div class="score-fill"
+                 style="width: {{ [[ats_score|int, 100]|min, 0]|max }}%;">
+            </div>
+        </div>
+
+        <br>
+        <hr>
+
+        <!-- Matched Keywords -->
+
+        <h2>Present / Matched Keywords</h2>
+
+        {% if matched_keywords %}
+
+            {% for keyword in matched_keywords %}
+
+                <span class="keyword">
+                    {{ keyword }}
+                </span>
+
+            {% endfor %}
+
+        {% else %}
+
+            <p>No matching keywords found.</p>
+
+        {% endif %}
+
+        <br><br>
+
+        <hr>
+
+        <!-- Missing Keywords -->
+
+        <h2>Missing Keywords</h2>
+
+        {% if missing_keywords %}
+
+            {% for keyword in missing_keywords %}
+
+                <span class="keyword missing">
+                    {{ keyword }}
+                </span>
+
+            {% endfor %}
+
+        {% else %}
+
+            <p>Great! No missing keywords found.</p>
+
+        {% endif %}
+
+        <br><br>
+
+        <hr>
+
+        <!-- Suggestions -->
+
+        <h2>Resume Improvement Suggestions</h2>
+
+        {% if suggestions %}
+
+            {% for suggestion in suggestions %}
+
+                <div class="suggestion">
+                    {{ loop.index }}. {{ suggestion }}
+                </div>
+
+            {% endfor %}
+
+        {% else %}
+
+            <p>No suggestions available.</p>
+
+        {% endif %}
+
+    </section>
+
+
+    <!-- Generate Updated Resume -->
+
+    <section class="result-section">
+
+        <h2>Generate Updated Resume</h2>
+
+        <p>
+            Generate a resume copy using your existing resume
+            and matched keywords. Review it before applying.
+        </p>
+
+        <form action="{{ url_for('generate_resume') }}"
+              method="POST">
+
+            <button type="submit" class="start-btn">
+                Generate Updated Resume
+            </button>
+
+        </form>
+
+    </section>
+
+
+    <!-- Updated Resume Preview -->
+
+    {% if updated_resume_text %}
+
+    <section class="result-section">
+
+        <h2>Updated Resume Preview</h2>
+
+        <p>
+            Your updated resume has been generated successfully.
+            Check the content before downloading.
+        </p>
+
+        <div class="preview-box">
+
+            <textarea rows="16" readonly>{{ updated_resume_text }}</textarea>
+
+        </div>
+
+        <h2>Download Your Resume</h2>
+
+        <p>
+            Select your preferred file format.
+        </p>
+
+        <div class="button-group">
+
+            <a href="{{ url_for('download_resume', file_format='pdf') }}"
+               class="start-btn download-btn">
+
+                Download PDF
+
+            </a>
+
+            <a href="{{ url_for('download_resume', file_format='docx') }}"
+               class="start-btn download-btn">
+
+                Download DOCX
+
+            </a>
+
+        </div>
+
+    </section>
+
+    {% endif %}
+
+    {% endif %}
+
+    {% else %}
+
+    <!-- Resume Not Uploaded -->
+
+    <section class="result-section">
+
+        <h2>Upload Your Resume First</h2>
+
+        <p>
+            Please upload your resume to continue
+            with Job Description and ATS analysis.
+        </p>
+
+    </section>
+
+    {% endif %}
+
+</body>
+</html>
