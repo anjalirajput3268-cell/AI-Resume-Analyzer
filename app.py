@@ -27,7 +27,11 @@ from reportlab.platypus import (
 )
 
 
-app = Flask(__name__)
+app = Flask(
+    __name__,
+    static_folder="Static",
+    static_url_path="/static"
+)
 app.secret_key = os.environ.get("SECRET_KEY", "change-this-secret-key")
 
 UPLOAD_FOLDER = "uploads"
