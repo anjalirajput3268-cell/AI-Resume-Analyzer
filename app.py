@@ -95,9 +95,13 @@ def extract_resume_text(file_path):
 # DATABASE CONNECTION
 # ----------------------------------
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATABASE_PATH = os.path.join(BASE_DIR, "users.db")
+
+
 def get_db_connection():
 
-    conn = sqlite3.connect("users.db")
+    conn = sqlite3.connect(DATABASE_PATH)
     conn.row_factory = sqlite3.Row
 
     return conn
@@ -120,7 +124,8 @@ def init_db():
     conn.commit()
     conn.close()
 
-
+    
+init_db()
 # ----------------------------------
 # KEYWORD EXTRACTION
 # ----------------------------------
@@ -1120,9 +1125,5 @@ def logout():
 # ----------------------------------
 # RUN APPLICATION
 # ----------------------------------
-
 if __name__ == "__main__":
-
-    init_db()
-
     app.run(debug=True)
